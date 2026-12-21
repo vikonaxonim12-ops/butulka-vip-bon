@@ -1,0 +1,123 @@
+<!DOCTYPE html><html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GULLOSH VIP</title>
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:linear-gradient(145deg,#10052b,#35005c);
+  color:white;
+  font-family:Arial;
+  text-align:center;
+  min-height:100vh;
+  padding:25px 15px;
+}
+h1{color:#ffcc00;font-size:32px}
+.card{
+  max-width:420px;
+  margin:20px auto;
+  padding:25px;
+  background:#ffffff12;
+  border:1px solid #ffffff30;
+  border-radius:22px;
+}
+input{
+  width:100%;
+  padding:15px;
+  margin:8px 0;
+  border:0;
+  border-radius:12px;
+  font-size:17px;
+}
+button{
+  padding:15px 25px;
+  margin:8px;
+  border:0;
+  border-radius:14px;
+  background:#a000ff;
+  color:white;
+  font-size:17px;
+  font-weight:bold;
+}
+#bottle{
+  display:inline-block;
+  font-size:100px;
+  margin:25px;
+}
+#players{line-height:2}
+#result{color:#ffcc00}
+</style>
+</head>
+<body><h1>🍾 GULLOSH VIP</h1>
+<h3>12 kishilik onlayn o‘yin</h3><div class="card">
+  <input id="name" placeholder="Ismingiz">
+  <input id="room" placeholder="Xona kodi">
+  <button onclick="join()">XONAGA KIRISH</button>
+</div><div class="card">
+  <h2>O‘yinchilar</h2>
+  <div id="players">Hali xona ochilmadi</div>
+  <div id="bottle">🍾</div>
+  <br>
+  <button onclick="spin()">AYLANTIRISH</button>
+  <h2 id="result">O‘yin boshlansin!</h2>
+  <p id="status"></p>
+</div><script src="/socket.io/socket.io.js"></script><script>
+const socket = io();
+let currentRoom = "";
+
+function join(){
+  const name = document.getElementById("name").value.trim();
+  const room = document.getElementById("room").value.trim().toUpperCase();
+
+  if(!name || !room){
+    alert("Ism va xona kodini kiriting!");
+    return;
+  }
+
+  currentRoom = room;
+  socket.emit("joinRoom",{name,room});
+  document.getElementById("status").textContent =
+    "Xonaga ulanmoqda...";
+}
+
+function spin(){
+  if(!currentRoom){
+    alert("Avval xonaga kiring!");
+    return;
+  }
+
+  document.getElementById("result").textContent =
+    "Butilka aylanmoqda...";
+
+  const bottle = document.getElementById("bottle");
+  bottle.style.transition = "none";
+  bottle.style.transform = "rotate(0deg)";
+  void bottle.offsetWidth;
+  bottle.style.transition = "transform 4s ease-out";
+  bottle.style.transform =
+    "rotate(" + (1440 + Math.random()*360) + "deg)";
+
+  socket.emit("spin",currentRoom);
+}
+
+socket.on("players",list=>{
+  document.getElementById("players").innerHTML =
+    list.map((p,i)=>(i+1)+". "+
+    p.name.replace(/[&<>"']/g,"")).join("<br>");
+
+  document.getElementById("status").textContent =
+    "O‘yinchilar: "+list.length+"/12";
+});
+
+socket.on("result",name=>{
+  document.getElementById("result").textContent =
+    "🎉 Tanlangan o‘yinchi: "+name;
+});
+
+socket.on("errorMessage",msg=>{
+  alert(msg);
+});
+</script></body>
+</html>
